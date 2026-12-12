@@ -14,6 +14,7 @@ const COLORS = [
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
   '#f48fb1', // Ring - pink
+  '#ff7043', // Bomb - orange-red
 ];
 
 // Darker variants for better contrast on the light theme.
@@ -27,6 +28,7 @@ const COLORS_LIGHT = [
   '#1e88e5', // J
   '#fb8c00', // L
   '#d81b60', // Ring
+  '#d84315', // Bomb
 ];
 
 const PIECES = [
@@ -39,7 +41,12 @@ const PIECES = [
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
   [[8,8,8],[8,0,8],[8,8,8]],                  // Ring (3x3, hueco central)
+  [[9,9],[9,9]],                               // Bomb (2x2, special: never drawn randomly)
 ];
+
+const BOMB = 9;
+const BOMB_EVERY = 7;   // lines between bombs
+const BOMB_POINTS = 10; // points per destroyed cell
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -101,14 +108,21 @@ if (lightQuery) {
   });
 }
 
+let bombPending, nextBombLines;
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
+function makePiece(type) {
+  const shape = PIECES[type].map(row => [...row]);
+  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
 function randomPiece() {
-  const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
+  // The bomb (last type) is excluded from the random draw.
+  const type = Math.floor(Math.random() * (PIECES.length - 2)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -169,8 +183,33 @@ function clearLines() {
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    while (lines >= nextBombLines) {
+      bombPending = true;
+      nextBombLines += BOMB_EVERY;
+    }
     updateHUD();
   }
+}
+
+// Bomb explosion: the 2x2 bomb expands one cell in every direction (4x4 area, clipped to the board).
+// Cells above the blast collapse down by the blast height; points per destroyed cell.
+function explode() {
+  const x0 = Math.max(0, current.x - 1), x1 = Math.min(COLS - 1, current.x + current.shape[0].length);
+  const y0 = Math.max(0, current.y - 1), y1 = Math.min(ROWS - 1, current.y + current.shape.length);
+  const h = y1 - y0 + 1;
+  let destroyed = 0;
+  for (let c = x0; c <= x1; c++) {
+    for (let r = y0; r <= y1; r++) {
+      if (board[r][c]) destroyed++;
+      board[r][c] = 0;
+    }
+    for (let r = y0 - 1; r >= 0; r--) {
+      board[r + h][c] = board[r][c];
+      board[r][c] = 0;
+    }
+  }
+  score += destroyed * BOMB_POINTS;
+  updateHUD();
 }
 
 function ghostY() {
@@ -197,14 +236,20 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
+  if (current.type === BOMB) explode();
+  else merge();
   clearLines();
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  if (bombPending) {
+    next = makePiece(BOMB);
+    bombPending = false;
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -329,6 +374,8 @@ function init() {
   score = 0;
   lines = 0;
   level = 1;
+  bombPending = false;
+  nextBombLines = BOMB_EVERY;
   paused = false;
   gameOver = false;
   dropInterval = 1000;
