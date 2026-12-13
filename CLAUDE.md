@@ -17,6 +17,8 @@ Three files, no modules: `index.html` (DOM and canvases), `style.css` (dark them
 
 **Board and pieces share one integer encoding.** Board cells hold `0` (empty) or `1–9`, which index both `COLORS` and `PIECES` (1=I, 2=O, 3=T, 4=S, 5=Z, 6=J, 7=L, 8=Ring 3x3, 9=Bomb 2x2). `randomPiece()` draws from `PIECES.length - 2` (the Bomb, always last, is excluded), so new regular pieces must be inserted before the Bomb. The Bomb is queued by `clearLines()` every `BOMB_EVERY` (7) lines via `bombPending`, and `spawn()` makes it the next piece; `lockPiece()` calls `explode()` instead of `merge()` for it (4x4 blast around the 2x2, cells above collapse, 10 points per destroyed cell). `merge()` copies a piece's cell values straight into `board`, so the color comes from the piece's shape matrix. A piece is `{type, shape, x, y}`, where `(x, y)` is the shape's top-left in board coordinates.
 
+**Skins** are visual styles selected in the `#skin-select` dropdown. The `SKINS` table in `game.js` holds, per skin, a `palette` (and optional `paletteLight`) plus a `drawBlock(context, x, y, color, size)` renderer. `drawBlock()` resolves the color from the active skin and delegates to it. The active skin is `skin`, stored as `data-skin` on `<html>` (CSS overrides per skin live in `style.css`), and persisted under the `localStorage` key `skin`. `applySkin()` redraws without a reload. The `change` handler blurs the select so arrow keys and Space keep controlling the piece. To add a skin: add an entry to `SKINS`, an `<option>` in `index.html`, and any CSS under `[data-skin="..."]`.
+
 **Two entry points drive the game:**
 - The `requestAnimationFrame` loop (`loop`) handles gravity and calls `draw()` every frame. `draw()` clears and redraws everything: grid, board, ghost, current piece.
 - The `keydown` listener on `document` mutates `current` (move, rotate, drop) and only calls `updateHUD()`. It doesn't draw; the next loop frame does. Keys are ignored while paused or game over, except `P` and `Escape` (which toggle the pause menu). Keys are also ignored for 150 ms after resuming (`inputLockUntil`).
@@ -35,4 +37,4 @@ Three files, no modules: `index.html` (DOM and canvases), `style.css` (dark them
 
 ## Language
 
-The README and all UI strings (`GAME OVER`, `PAUSA`, `Reiniciar`, `Reanudar`, `Ver controles`, `Nivel inicial`, the controls panel) are in Spanish. Keep user-facing text in Spanish. Code identifiers and comments are in English.
+The README and all UI strings (`GAME OVER`, `PAUSA`, `Reiniciar`, `Reanudar`, `Ver controles`, `Nivel inicial`, `ESTILO`, the controls panel) are in Spanish. Skin option labels are `Retro`, `Neon`, `Pastel`, `Pixel art`. Keep user-facing text in Spanish. Code identifiers and comments are in English.

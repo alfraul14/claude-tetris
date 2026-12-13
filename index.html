@@ -14,6 +14,12 @@
         t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       }
       document.documentElement.setAttribute('data-theme', t);
+
+      // Same for the block skin.
+      var s = null;
+      try { s = localStorage.getItem('skin'); } catch (e) {}
+      if (['retro', 'neon', 'pastel', 'pixel'].indexOf(s) === -1) s = 'retro';
+      document.documentElement.setAttribute('data-skin', s);
     })();
   </script>
 </head>
@@ -41,6 +47,16 @@
         <div class="panel-section">
           <span class="label">NEXT</span>
           <canvas id="next-canvas" width="120" height="120"></canvas>
+        </div>
+
+        <div class="panel-section">
+          <label class="label" for="skin-select">ESTILO</label>
+          <select id="skin-select">
+            <option value="retro">Retro</option>
+            <option value="neon">Neon</option>
+            <option value="pastel">Pastel</option>
+            <option value="pixel">Pixel art</option>
+          </select>
         </div>
 
         <div class="panel-section controls">
