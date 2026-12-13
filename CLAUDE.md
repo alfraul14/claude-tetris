@@ -13,7 +13,9 @@ There is no package.json, build step, linter, or test suite. Don't look for one.
 
 Three files, no modules: `index.html` (DOM and canvases), `style.css` (dark theme), `game.js` (all logic). `game.js` is loaded at the end of `<body>` and calls `init()` immediately.
 
-**State** is a set of top-level `let` globals in `game.js` (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropAccum`, `dropInterval`, `animId`). `init()` resets all of them and is also the restart button's handler. Any new state must be added to `init()` too.
+**State** is a set of top-level `let` globals in `game.js` (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropAccum`, `dropInterval`, `animId`). `init()` resets all of them and is also the restart button's handler. Any new state must be added to `init()` too. Per-game records state (`combo`, `bestComboRun`, `highlightIndex`) is reset in `init()`.
+
+**Records** (`localStorage` key `tetris-records`) are persistent, not per-game: `records` is loaded once at startup and saved in `endGame()` and on the name form submit. The side panel shows the top 2; the game-over overlay shows the top 5 and the name form when the score qualifies. `combo` counts consecutive locks that clear lines (reset in `clearLines()`).
 
 **Board and pieces share one integer encoding.** Board cells hold `0` (empty) or `1–7`, which index both `COLORS` and `PIECES` (1=I, 2=O, 3=T, 4=S, 5=Z, 6=J, 7=L). `merge()` copies a piece's cell values straight into `board`, so the color comes from the piece's shape matrix. A piece is `{type, shape, x, y}`, where `(x, y)` is the shape's top-left in board coordinates.
 
