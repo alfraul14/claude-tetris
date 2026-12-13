@@ -14,6 +14,12 @@
         t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       }
       document.documentElement.setAttribute('data-theme', t);
+
+      // Same for the block skin.
+      var s = null;
+      try { s = localStorage.getItem('skin'); } catch (e) {}
+      if (['retro', 'neon', 'pastel', 'pixel'].indexOf(s) === -1) s = 'retro';
+      document.documentElement.setAttribute('data-skin', s);
     })();
   </script>
 </head>
@@ -43,6 +49,26 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
+        <div class="panel-section">
+          <label class="label" for="skin-select">ESTILO</label>
+          <select id="skin-select">
+            <option value="retro">Retro</option>
+            <option value="neon">Neon</option>
+            <option value="pastel">Pastel</option>
+            <option value="pixel">Pixel art</option>
+          </select>
+        </div>
+
+        <div class="panel-section records-section">
+          <span class="label">RECORDS</span>
+          <ol class="records-list" id="records-mini"></ol>
+          <div class="record-stats">
+            <span>MEJOR COMBO <b id="best-combo">0</b></span>
+            <span>LÍNEAS MÁX. <b id="best-lines">0</b></span>
+          </div>
+          <button id="reset-records" type="button">Borrar records</button>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
@@ -60,7 +86,54 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="gameover-extra">
+          <form id="name-form" autocomplete="off">
+            <p id="name-prompt">¡Entras en el top 5! Escribe tu nombre:</p>
+            <div class="name-row">
+              <input id="name-input" type="text" maxlength="10" placeholder="Nombre" />
+              <button id="save-btn" type="submit">Guardar</button>
+            </div>
+          </form>
+          <ol class="records-list" id="records-full"></ol>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div id="pause-main" class="overlay-box">
+        <p id="pause-title">PAUSA</p>
+        <button id="resume-btn" class="menu-btn" type="button">Reanudar</button>
+        <button id="pause-restart-btn" class="menu-btn" type="button">Reiniciar</button>
+        <button id="controls-btn" class="menu-btn" type="button">Ver controles</button>
+        <label class="level-select">
+          <span>Nivel inicial</span>
+          <select id="start-level">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+        </label>
+        <p class="menu-note">Se aplica a la próxima partida</p>
+      </div>
+
+      <div id="pause-controls" class="overlay-box hidden">
+        <p id="controls-title">CONTROLES</p>
+        <ul class="controls-list">
+          <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+          <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+          <li><kbd>↓</kbd> bajar</li>
+          <li><kbd>Space</kbd> caída</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+        </ul>
+        <button id="back-btn" class="menu-btn" type="button">Volver</button>
       </div>
     </div>
   </div>
