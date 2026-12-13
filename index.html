@@ -59,6 +59,16 @@
           </select>
         </div>
 
+        <div class="panel-section records-section">
+          <span class="label">RECORDS</span>
+          <ol class="records-list" id="records-mini"></ol>
+          <div class="record-stats">
+            <span>MEJOR COMBO <b id="best-combo">0</b></span>
+            <span>LÍNEAS MÁX. <b id="best-lines">0</b></span>
+          </div>
+          <button id="reset-records" type="button">Borrar records</button>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
@@ -76,6 +86,16 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="gameover-extra">
+          <form id="name-form" autocomplete="off">
+            <p id="name-prompt">¡Entras en el top 5! Escribe tu nombre:</p>
+            <div class="name-row">
+              <input id="name-input" type="text" maxlength="10" placeholder="Nombre" />
+              <button id="save-btn" type="submit">Guardar</button>
+            </div>
+          </form>
+          <ol class="records-list" id="records-full"></ol>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>

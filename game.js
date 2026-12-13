@@ -196,6 +196,7 @@ if (lightQuery) {
 
 let bombPending, nextBombLines;
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, inputLockUntil;
+let combo, bestComboRun, highlightIndex; // per game: reset in init()
 
 // Preference, not per-game state: deliberately NOT reset by init().
 let startLevel = 1;
@@ -231,6 +232,76 @@ skinSelect.addEventListener('change', () => {
   applySkin(skinSelect.value);
   skinSelect.blur(); // keep arrow keys and Space from changing the select
 });
+
+// ---- Records (localStorage) ----
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
+const MINI_RECORDS = 2; // puestos que se muestran en el panel lateral
+
+const recordsMini = document.getElementById('records-mini');
+const recordsFull = document.getElementById('records-full');
+const gameoverExtra = document.getElementById('gameover-extra');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('name-input');
+const bestComboEl = document.getElementById('best-combo');
+const bestLinesEl = document.getElementById('best-lines');
+const resetRecordsBtn = document.getElementById('reset-records');
+
+function emptyRecords() {
+  return { scores: [], bestCombo: 0, maxLines: 0 };
+}
+
+function loadRecords() {
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    if (!data || !Array.isArray(data.scores)) return emptyRecords();
+    return {
+      scores: data.scores
+        .filter(e => e && typeof e.name === 'string' && Number.isFinite(e.score))
+        .slice(0, MAX_RECORDS),
+      bestCombo: Number.isFinite(data.bestCombo) ? data.bestCombo : 0,
+      maxLines: Number.isFinite(data.maxLines) ? data.maxLines : 0,
+    };
+  } catch (e) {
+    return emptyRecords();
+  }
+}
+
+function saveRecords() {
+  try { localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); } catch (e) {}
+}
+
+// Fills an <ol> with score rows. Uses textContent only: the name is user input.
+function fillList(listEl, entries, marked) {
+  listEl.replaceChildren();
+  if (entries.length === 0) {
+    const li = document.createElement('li');
+    li.textContent = '—';
+    listEl.appendChild(li);
+    return;
+  }
+  entries.forEach((entry, i) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'rec-name';
+    name.textContent = entry.name;
+    const pts = document.createElement('span');
+    pts.className = 'rec-score';
+    pts.textContent = entry.score.toLocaleString();
+    li.append(name, pts);
+    if (i === marked) li.classList.add('highlight');
+    listEl.appendChild(li);
+  });
+}
+
+function renderRecords() {
+  fillList(recordsMini, records.scores.slice(0, MINI_RECORDS), highlightIndex);
+  fillList(recordsFull, records.scores, highlightIndex);
+  bestComboEl.textContent = records.bestCombo;
+  bestLinesEl.textContent = records.maxLines;
+}
+
+let records = loadRecords();
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -300,6 +371,8 @@ function clearLines() {
     }
   }
   if (cleared) {
+    combo++;
+    bestComboRun = Math.max(bestComboRun, combo);
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
     level = startLevel + Math.floor(lines / 10);
@@ -309,6 +382,8 @@ function clearLines() {
       nextBombLines += BOMB_EVERY;
     }
     updateHUD();
+  } else {
+    combo = 0; // lockPiece() runs this after every lock, so a clear-less piece breaks the combo
   }
 }
 
@@ -454,9 +529,21 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final frame: locked board only, the loop no longer draws it
+
+  records.bestCombo = Math.max(records.bestCombo, bestComboRun);
+  records.maxLines = Math.max(records.maxLines, lines);
+  const lastScore = records.scores.length ? records.scores[records.scores.length - 1].score : 0;
+  const qualifies = score > 0 && (records.scores.length < MAX_RECORDS || score > lastScore);
+  saveRecords();
+
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  nameInput.value = '';
+  nameForm.classList.toggle('hidden', !qualifies);
+  gameoverExtra.classList.remove('hidden');
+  renderRecords();
   overlay.classList.remove('hidden');
+  if (qualifies) nameInput.focus();
 }
 
 function showControlsView(show) {
@@ -526,10 +613,15 @@ function init() {
   dropInterval = speedFor(level);
   dropAccum = 0;
   inputLockUntil = 0;
+  combo = 0;
+  bestComboRun = 0;
+  highlightIndex = -1;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
+  renderRecords();
+  gameoverExtra.classList.add('hidden');
   overlay.classList.add('hidden');
   hidePauseMenu();
   cancelAnimationFrame(animId);
@@ -580,6 +672,30 @@ controlsBtn.addEventListener('click', () => { showControlsView(true); backBtn.fo
 backBtn.addEventListener('click', () => { showControlsView(false); controlsBtn.focus(); });
 startLevelSel.addEventListener('change', () => {
   startLevel = Number(startLevelSel.value); // applies from the next game, not the current one
+});
+
+nameForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (nameForm.classList.contains('hidden')) return;
+  const entry = { name: nameInput.value.trim() || 'Anónimo', score };
+  records.scores.push(entry);
+  records.scores.sort((a, b) => b.score - a.score);
+  records.scores = records.scores.slice(0, MAX_RECORDS);
+  highlightIndex = records.scores.indexOf(entry);
+  saveRecords();
+  nameForm.classList.add('hidden');
+  nameInput.blur();
+  renderRecords();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  if (confirm('¿Borrar todos los records?')) {
+    records = emptyRecords();
+    highlightIndex = -1;
+    try { localStorage.removeItem(RECORDS_KEY); } catch (e) {}
+    renderRecords();
+  }
+  resetRecordsBtn.blur(); // keep Space (hard drop) from re-triggering the button
 });
 
 applyTheme(theme);
