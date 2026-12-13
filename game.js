@@ -45,7 +45,7 @@ const PIECES = [
 ];
 
 const BOMB = 9;
-const BOMB_EVERY = 7;   // lines between bombs
+const BOMB_EVERY = 3;   // lines between bombs
 const BOMB_POINTS = 10; // points per destroyed cell
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
@@ -271,7 +271,33 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = highlightColor;
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  if (colorIndex === BOMB) drawBombIcon(context, x * size, y * size, size);
   context.globalAlpha = 1;
+}
+
+// Vector bomb icon (body, shine, fuse and spark) drawn inside one cell.
+function drawBombIcon(context, px, py, size) {
+  const cx = px + size * 0.46;
+  const cy = py + size * 0.58;
+  const r = size * 0.28;
+  context.fillStyle = '#1a1a1a';
+  context.beginPath();
+  context.arc(cx, cy, r, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = 'rgba(255,255,255,0.6)';
+  context.beginPath();
+  context.arc(cx - r * 0.35, cy - r * 0.35, r * 0.25, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = '#1a1a1a';
+  context.lineWidth = Math.max(1.5, size * 0.07);
+  context.beginPath();
+  context.moveTo(cx + r * 0.6, cy - r * 0.8);
+  context.quadraticCurveTo(cx + r * 1.0, cy - r * 1.5, cx + r * 1.4, cy - r * 1.5);
+  context.stroke();
+  context.fillStyle = '#ffd400';
+  context.beginPath();
+  context.arc(cx + r * 1.45, cy - r * 1.55, size * 0.07, 0, Math.PI * 2);
+  context.fill();
 }
 
 function drawGrid() {

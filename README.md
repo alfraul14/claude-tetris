@@ -35,6 +35,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 
 - Tablero de **10 × 20** celdas.
 - Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados, más una pieza **Ring** 3×3 en forma de anillo (con hueco central).
+- Una pieza **Bomba** 2×2 (con icono de bomba dibujado en vectores) aparece cada **3 líneas** eliminadas (`BOMB_EVERY`) y explota al bloquearse.
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
